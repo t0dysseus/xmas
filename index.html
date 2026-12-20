@@ -27,7 +27,7 @@ button.on{border-color:var(--amber);color:var(--amber)}
 <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
 <script>
 const BASE='https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/',PI=Math.PI,$=id=>document.getElementById(id);
-const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src=BASE+'data/images/hiro.png';
+const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
 window.onerror=(m)=>say('Fehler: '+m);
 window.addEventListener('unhandledrejection',e=>say('Fehler: '+(e.reason&&e.reason.message||e.reason)));
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -72,9 +72,9 @@ function setAR(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werd
  if(arSrc){arSrc.domElement.style.display='';rs();say('Halte die Kamera auf den Marker');return}
  arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
  arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);if(arSrc.domElement.readyState>=3)initCtx();setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
-function initCtx(){if(arCtx)return;arCtx=new THREEx.ArToolkitContext({cameraParametersUrl:BASE+'data/data/camera_para.dat',detectionMode:'mono'});
+function initCtx(){if(arCtx)return;arCtx=new THREEx.ArToolkitContext({detectionMode:'mono'});
  arCtx.init(()=>{acam.projectionMatrix.copy(arCtx.getProjectionMatrix());arReady=true;mroot.visible=false;rs();say('Suche Marker …')});
- new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:HIRO?BASE+'data/data/patt.hiro':'marker.patt'})}
+ new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:HIRO?THREEx.ArToolkitContext.baseURL+'../data/data/patt.hiro':'marker.patt'})}
 function rs(){if(!arSrc)return;arSrc.onResizeElement();arSrc.copyElementSizeTo(R.domElement);if(arCtx&&arCtx.arController)arSrc.copyElementSizeTo(arCtx.arController.canvas)}
 function resize(){if(mode=='ar'){rs();return}const c=R.domElement;c.style.width=c.style.height=c.style.margin='';R.setSize(innerWidth,innerHeight);vcam.aspect=innerWidth/innerHeight;vcam.fov=vcam.aspect<1?62:50;vcam.updateProjectionMatrix()}
 addEventListener('resize',resize);set3D();
