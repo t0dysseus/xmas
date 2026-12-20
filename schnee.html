@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Schneekugel</title>
+<meta name="claude:search" content="Schneekugel mit verschneiter Holzhütte, Weihnachtskranz, Laterne, Schlitten und Tannen in einer Glaskugel auf Holzsockel mit der Aufschrift Frohe Weihnachten. Handy schütteln oder tippen, dann wirbelt der Schnee auf und rieselt wieder herab. Kugel mit dem Finger drehen, zoomen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#f6f2ea;--glass:rgba(18,26,48,.78);--amber:#f2b45a;--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;color:var(--ink);font-family:Georgia,serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;background:radial-gradient(ellipse at 50% 85%,#3a2a3a 0%,#1a2144 45%,#0b1129 100%)}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.top{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;pointer-events:none}
+h1{margin:0;font-size:20px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#hint{margin-top:4px;font-size:14px;opacity:.85;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.bot{position:fixed;left:0;right:0;bottom:0;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;gap:10px;justify-content:center}
+button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:13px 22px;font-size:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+#sh{border-color:var(--amber);color:var(--amber)}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="top"><h1>Schneekugel</h1><div id="hint">Handy schütteln oder die Kugel antippen</div></div>
+<div class="bot"><button id="sh">Schütteln</button><button id="sen" style="display:none">Sensor aktivieren</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const PI=Math.PI,$=id=>document.getElementById(id),rnd=Math.random;
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.1,100);
+S.add(new THREE.AmbientLight(0x8fa6d8,.7));const dl=new THREE.DirectionalLight(0xbcd0ff,.55);dl.position.set(3,9,6);S.add(dl);
+const win=new THREE.PointLight(0xffb458,1.4,9);S.add(win);const lan=new THREE.PointLight(0xffa640,.8,5);S.add(lan);
+const M={},mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c})),bas=c=>new THREE.MeshBasicMaterial({color:c});
+const BG=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,s=16)=>new THREE.CylinderGeometry(a,b,h,s),cone=(r,h,s=10)=>new THREE.ConeGeometry(r,h,s);
+function mk(g,geo,c,x,y,z,basic){const m=new THREE.Mesh(geo,basic?bas(c):mat(c));m.position.set(x,y,z);g.add(m);return m}
+const SN=0xf3f7fc,W=new THREE.Group();S.add(W);
+// Sockel
+mk(W,cyl(4.4,4.7,1.4,48),0x5a3a22,0,-4.2,0);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(4.45,.12,8,48),new THREE.MeshPhongMaterial({color:0xc9a55c,shininess:80}));rim.rotation.x=PI/2;rim.position.y=-3.5;W.add(rim);
+const cv=document.createElement('canvas');cv.width=1024;cv.height=200;const cx=cv.getContext('2d');cx.fillStyle='#3d2614';cx.fillRect(0,0,1024,200);cx.fillStyle='#e8c98a';cx.font='italic 88px Georgia';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('Frohe Weihnachten',512,104);
+const plaque=new THREE.Mesh(new THREE.CylinderGeometry(4.56,4.56,.95,48,1,true,-.55,1.1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));plaque.position.y=-4.2;W.add(plaque);
+// Boden
+mk(W,cyl(3.95,3.95,.5,40),SN,0,-3.25,0);const mound=mk(W,new THREE.SphereGeometry(3.95,32,12,0,PI*2,0,PI/2),SN,0,-3,0);mound.scale.y=.056;
+const floorY=(x,z)=>-3+.22*(1-(x*x+z*z)/15.6)+.02;
+// Hütte
+const H=new THREE.Group();H.position.set(-.6,-2.9,-.4);W.add(H);
+mk(H,BG(3.6,1.8,2.4),0x6a3b20,0,.9,0);for(let i=0;i<6;i++)mk(H,BG(3.64,.05,2.44),0x45250f,0,.25+i*.28,0);
+const sh=new THREE.Shape();sh.moveTo(-1.2,0);sh.lineTo(1.2,0);sh.lineTo(0,.8);const gb=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:3.5,bevelEnabled:false}),mat(0x6a3b20));gb.rotation.y=PI/2;gb.position.set(-1.75,1.8,0);H.add(gb);
+[[1,.7,0x5a3018,.12],[1,.78,SN,.2]].forEach(([_,y,c,t],k)=>[1,-1].forEach(s=>{const r=mk(H,BG(4.1,t,1.95),c,0,1.8+y*(k?1.02:.97)*.5+.05,s*.72);r.rotation.x=s*.52;if(k)r.position.y+=.1}));
+mk(H,BG(.62,1.3,.06),0x3f2412,-.35,.65,1.22);const wr=new THREE.Mesh(new THREE.TorusGeometry(.22,.07,8,18),mat(0x2f6b3a));wr.position.set(-.35,.95,1.27);H.add(wr);mk(H,BG(.14,.1,.04),0xb5322e,-.35,.74,1.3);
+mk(H,BG(.75,.62,.05),0xffc766,.65,1.05,1.22,true);mk(H,BG(.05,.62,.06),0x3f2412,.65,1.05,1.23);mk(H,BG(.75,.05,.06),0x3f2412,.65,1.05,1.23);
+[[-.5,.35],[.5,-.35]].forEach(([dx,ry])=>{const s=mk(H,BG(.3,.7,.04),0x5a3018,.65+dx*1.2,1.05,1.3);s.rotation.y=ry});
+mk(H,BG(.14,.2,.14),0xffd27a,-.95,1.55,1.3,true);
+mk(H,BG(2.4,.12,.9),0x7a4a2e,-.1,.06,1.65);mk(H,BG(2.5,.05,1),SN,1.2,.12,1.9).scale.set(1.2,1,1);
+// Bank, Laterne, Schlitten
+const B=new THREE.Group();B.position.set(.9,.12,2.15);H.add(B);mk(B,BG(1.3,.07,.38),0x7a4a2e,0,.42,0);mk(B,BG(1.3,.05,.34),SN,0,.47,0);[[-.55,-.13],[.55,-.13],[-.55,.13],[.55,.13]].forEach(([x,z])=>mk(B,BG(.06,.4,.06),0x5a3018,x,.2,z));
+mk(B,cyl(.07,.09,.2,8),0xffc766,.2,.58,0,true);lan.position.set(-.6+.9+.2,-2.9+.12+2.15*0+.75,-.4+2.15);
+const SL=new THREE.Group();SL.position.set(-1.7,.1,1.5);SL.rotation.z=.22;H.add(SL);[-.12,.12].forEach(z=>mk(SL,BG(.05,1.2,.05),0x8a5a30,0,.6,z));[.25,.55,.85].forEach(y=>mk(SL,BG(.05,.04,.34),0x8a5a30,0,y,0));
+// Tannen
+function tree(x,z,s,star){const g=new THREE.Group();g.position.set(x,-2.85,z);g.scale.setScalar(s);mk(g,cyl(.12,.16,.6,6),0x4a2f1a,0,.3,0);[[.9,1.5,.9],[.72,1.3,1.6],[.5,1.1,2.3]].forEach(([r,h,y])=>{mk(g,cone(r,h),0x23472f,0,y,0);mk(g,cone(r*.78,h*.62),SN,0,y+h*.18,0)});if(star)mk(g,new THREE.SphereGeometry(.09,8,6),0xffd35a,0,3,0,true);W.add(g)}
+tree(2.3,.2,1,true);tree(1.7,-1.3,.8);tree(-3,-.6,.6);
+[[-3.1,1.2],[3,-1.2]].forEach(([x,z])=>{const b=mk(W,new THREE.SphereGeometry(.4,10,8),0x2c5a3a,x,-2.8,z);b.scale.y=.7;const c=mk(W,new THREE.SphereGeometry(.38,10,6,0,PI*2,0,PI/2),SN,x,-2.72,z);c.scale.y=.6});
+// Schnee
+const N=650,P=new Float32Array(N*3),V=new Float32Array(N*3),rest=new Uint8Array(N);
+for(let i=0;i<N;i++){const a=rnd()*PI*2,r=Math.sqrt(rnd())*3.6;P[i*3]=Math.cos(a)*r;P[i*3+2]=Math.sin(a)*r;P[i*3+1]=floorY(P[i*3],P[i*3+2]);rest[i]=1}
+const fc=document.createElement('canvas');fc.width=fc.height=64;const fx=fc.getContext('2d'),gr=fx.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(.5,'rgba(255,255,255,.8)');gr.addColorStop(1,'rgba(255,255,255,0)');fx.fillStyle=gr;fx.fillRect(0,0,64,64);
+const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(P,3));
+const flakes=new THREE.Points(fg,new THREE.PointsMaterial({map:new THREE.CanvasTexture(fc),size:.2,transparent:true,depthWrite:false,color:0xffffff}));flakes.frustumCulled=false;W.add(flakes);
+// Glas
+const glass=new THREE.Mesh(new THREE.SphereGeometry(5,48,32),new THREE.MeshPhongMaterial({color:0xcfe4ff,transparent:true,opacity:.13,shininess:140,specular:0xffffff,depthWrite:false}));glass.renderOrder=10;W.add(glass);
+let wob=0,t=0;
+function shake(p){for(let i=0;i<N;i++){rest[i]=0;V[i*3]=(rnd()-.5)*2*(3+4*p);V[i*3+1]=(rnd()-.2)*(3+5*p);V[i*3+2]=(rnd()-.5)*2*(3+4*p)}wob=.14*p}
+// Eingabe
+let az=.35,el=.12,dist=17,P1=new Map(),moved=0,tD=0,p0=1;const cvs=$('c'),pd=()=>{const[a,b]=[...P1.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);P1.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tD=performance.now();if(P1.size==2)p0=pd()});
+cvs.addEventListener('pointermove',e=>{const p=P1.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+ if(P1.size==1){az-=dx*.006;el=Math.max(-.2,Math.min(1,el+dy*.004))}else if(P1.size==2){const d=pd();dist=Math.max(11,Math.min(30,dist*p0/d));p0=d}});
+const up=e=>{if(P1.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup'){shake(.6);$('hint').style.opacity=0}P1.delete(e.pointerId)};
+cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
+cvs.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(11,Math.min(30,dist*(1+e.deltaY*.001)))},{passive:false});
+$('sh').onclick=()=>{shake(1);$('hint').style.opacity=0};
+let pm=0,ls=0;addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0),j=Math.abs(m-pm);pm=m;const n=performance.now();if(j>9&&n-ls>350){ls=n;shake(Math.min(1,j/22));$('hint').style.opacity=0}});
+if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){$('sen').style.display='';$('sen').onclick=()=>DeviceMotionEvent.requestPermission().then(s=>{if(s=='granted')$('sen').style.display='none'}).catch(()=>{})}
+function resize(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.fov=C.aspect<1?64:50;C.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();shake(.8);
+let last=performance.now();
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
+ if(!P1.size)az+=dt*.04;
+ C.position.set(Math.sin(az)*Math.cos(el)*dist,-.5+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);C.lookAt(0,-.5,0);
+ win.position.set(Math.sin(az)*0+(-.6+.65),-1.8,1.2);win.intensity=1.3+.2*Math.sin(t*9)*Math.sin(t*3.3);lan.intensity=.75+.15*Math.sin(t*11+1);
+ wob*=Math.exp(-3*dt);W.rotation.z=wob*Math.sin(t*20);
+ const dr=Math.exp(-1.6*dt);
+ for(let i=0;i<N;i++){if(rest[i])continue;const k=i*3;let vx=V[k],vy=V[k+1]-dt,vz=V[k+2];vx*=dr;vy*=dr;vz*=dr;vx+=Math.sin(t*1.7+i)*.9*dt;vz+=Math.cos(t*1.3+i*1.3)*.9*dt;
+  let x=P[k]+vx*dt,y=P[k+1]+vy*dt,z=P[k+2]+vz*dt;const r=Math.hypot(x,y,z);if(r>4.65){const q=4.65/r;x*=q;y*=q;z*=q;vx*=-.3;vy*=-.3;vz*=-.3}
+  const g=floorY(x,z);if(y<g){y=g;vx=vy=vz=0;rest[i]=1}
+  P[k]=x;P[k+1]=y;P[k+2]=z;V[k]=vx;V[k+1]=vy;V[k+2]=vz}
+ fg.attributes.position.needsUpdate=true;
+ R.render(S,C);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
