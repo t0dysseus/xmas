@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Weihnachtspyramide AR</title>
+<meta name="claude:search" content="Weihnachtspyramide mit drei Etagen, auf denen Wahrzeichen von Dresden, München und Berlin stehen. Als 3D-Ansicht zum Drehen oder per Handykamera als AR über einem Marker auf einer Grußkarte. Kerzen, Flügelrad und Schnee, dunkelblauer Winterabend.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--ink:#f6f2ea;--glass:rgba(18,26,48,.8);--amber:#f2b45a;--line:rgba(255,255,255,.18)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#0e1a38;color:var(--ink);font-family:Georgia,serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;z-index:1;touch-action:none;display:block}
+video{z-index:0!important}
+.top{position:fixed;z-index:5;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;pointer-events:none}
+h1{margin:0;font-size:20px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+#st{margin-top:6px;font-size:14px;max-width:420px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.bot{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
+button.on{border-color:var(--amber);color:var(--amber)}
+#mk{position:fixed;z-index:9;inset:0;background:#fff;color:#222;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#mk.open{display:flex}
+#mk img{width:min(80vw,60vh);background:#fff}
+#mk button{color:#222;background:#eee;border-color:#ccc}
+</style></head><body>
+<canvas id="c"></canvas>
+<div class="top"><h1>Weihnachtspyramide</h1><div id="st">Ziehen: drehen · Tippen: Kerzen an/aus</div></div>
+<div class="bot"><button id="bAR">AR starten</button><button id="bMk">Marker zeigen</button></div>
+<div id="mk"><p>AR-Marker: Handykamera darauf halten. Auf Karte drucken oder am Bildschirm zeigen.</p><img id="mi" alt="AR-Marker" src="marker.png"><button id="mx">Schließen</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
+<script>
+const BASE='https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/',PI=Math.PI,$=id=>document.getElementById(id);
+const say=t=>$('st').textContent=t;
+const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),vcam=new THREE.PerspectiveCamera(50,1,.1,200),acam=new THREE.Camera();S.add(acam);
+const BGC=new THREE.Color(0x0e1a38);S.background=BGC;
+S.add(new THREE.HemisphereLight(0xcfe0ff,0x3a2a1a,.9));const dl=new THREE.DirectionalLight(0xfff0d6,.7);dl.position.set(5,10,6);S.add(dl);
+const warm=new THREE.PointLight(0xffb55a,1,16);warm.position.set(0,4,0);
+const M={},mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c}));
+const cyl=(a,b,h,s=14)=>new THREE.CylinderGeometry(a,b,h,s),BG=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cone=(r,h,s=12)=>new THREE.ConeGeometry(r,h,s),dome=r=>new THREE.SphereGeometry(r,14,8,0,PI*2,0,PI/2);
+function mk(g,geo,c,x,y,z){const m=new THREE.Mesh(geo,mat(c));m.position.set(x,y,z);g.add(m);return m}
+const pyr=new THREE.Group();pyr.add(warm);
+const W1=0xb9783f,W2=0x8a5530,GR=0x2f8a78,flames=[];
+// Gebäude
+const Bd={
+ gate(){const g=new THREE.Group();mk(g,BG(1.5,.15,.6),0xd8cdb5,0,.07,0);[-.55,-.2,.2,.55].forEach(x=>mk(g,cyl(.07,.07,.7,8),0xe6dcc6,x,.5,0));mk(g,BG(1.5,.3,.55),0xd8cdb5,0,1,0);mk(g,BG(.3,.2,.2),0xb08a4a,0,1.25,0);return g},
+ tv(){const g=new THREE.Group();mk(g,cyl(.04,.08,2.1,8),0xdadde0,0,1.05,0);mk(g,new THREE.SphereGeometry(.22,12,10),0xc9ccd0,0,1.5,0);mk(g,cyl(.01,.03,.6,6),0xd34444,0,2.3,0);return g},
+ dom(){const g=new THREE.Group();mk(g,BG(1.1,.7,.9),0xd6c9a7,0,.35,0);mk(g,cyl(.4,.4,.3,16),0xd6c9a7,0,.85,0);mk(g,dome(.42),GR,0,1,0);mk(g,cone(.05,.3,6),0xc9a55c,0,1.6,0);return g},
+ rathB(){const g=new THREE.Group();mk(g,BG(1,.8,.5),0xb5472e,0,.4,0);mk(g,BG(.3,1.5,.3),0xb5472e,-.25,.75,0);mk(g,cone(.2,.4,4),0x7d8b7a,-.25,1.65,0);return g},
+ frauM(){const g=new THREE.Group();mk(g,BG(1.3,.55,.55),0xb8a58a,0,.27,0);const r=mk(g,BG(1.4,.4,.4),0xb4532f,0,.6,0);r.rotation.x=PI/4;[-.55,-.25].forEach(x=>{mk(g,BG(.28,1.3,.28),0xb8a58a,x,.65,0);mk(g,dome(.2),GR,x,1.3,0)});return g},
+ rathM(){const g=new THREE.Group();mk(g,BG(1.3,.7,.45),0x8a7660,0,.35,0);mk(g,BG(.3,1.7,.3),0xa89478,0,.85,.1);mk(g,cone(.22,.7,4),0x5f6b66,0,2.0,.1);return g},
+ theat(){const g=new THREE.Group();mk(g,BG(.8,.7,.8),0xe4c25a,0,.35,0);mk(g,dome(.3),GR,0,.9,0);[-.3,.3].forEach(x=>{mk(g,cyl(.1,.1,1,8),0xe4c25a,x,.55,.4);mk(g,dome(.12),GR,x,1.05,.4)});return g},
+ frauD(){const g=new THREE.Group();mk(g,BG(1,.5,1),0xcdb892,0,.25,0);mk(g,cyl(.38,.4,.4,14),0xcdb892,0,.7,0);const d=mk(g,dome(.42),0x9aa0a0,0,.9,0);d.scale.y=1.3;mk(g,cone(.05,.3,6),0x7d8486,0,1.7,0);[[-.45,-.45],[.45,.45]].forEach(([a,b])=>{mk(g,cyl(.1,.12,.9,8),0xcdb892,a,.5,b);mk(g,cone(.13,.3,8),0x7d8486,a,1.1,b)});return g},
+ turm(){const g=new THREE.Group();mk(g,BG(.4,1.4,.4),0xcdb892,0,.7,0);mk(g,cone(.28,.6,8),0x7d8486,0,1.7,0);return g}};
+const plan=[[3.6,['gate','tv','dom','rathB']],[2.9,['frauM','rathM','theat','tv']],[2.2,['frauD','turm','turm']]];
+plan.forEach(([r,list],L)=>{const y=L*2.7;mk(pyr,cyl(r,r*1.03,.3,16),W1,0,y+.15,0);mk(pyr,cyl(r*1.03,r*1.03,.06,16),0xf4f8fc,0,y+.32,0);
+ for(let i=0;i<6;i++){const a=i*PI/3;mk(pyr,cyl(.13,.13,2.4,8),W2,Math.cos(a)*(r-.35),y+1.5,Math.sin(a)*(r-.35))}
+ list.forEach((n,i)=>{const a=i*2*PI/list.length+L*.6,g=Bd[n]();g.position.set(Math.cos(a)*r*.52,y+.3,Math.sin(a)*r*.52);g.rotation.y=-a+PI/2;g.scale.setScalar(L==0?1:L==1?.95:.9);pyr.add(g)});
+ for(let i=0;i<8;i++){const a=(i+.5)*PI/4,x=Math.cos(a)*(r-.2),z=Math.sin(a)*(r-.2);mk(pyr,cyl(.18,.12,.12,8),0xc9a55c,x,y+.36,z);mk(pyr,cyl(.09,.09,.7,8),0xf6f0e0,x,y+.75,z);flames.push(mk(pyr,new THREE.SphereGeometry(.1,8,6),0,x,y+1.18,z))}});
+flames.forEach(f=>f.material=new THREE.MeshBasicMaterial({color:0xffd36b}));
+mk(pyr,cyl(.3,.3,9.6,10),0x6b4423,0,4.8,0);mk(pyr,cyl(2,2.05,.3,14),W1,0,8.1,0);mk(pyr,cone(2.1,1.1,14),0xe8e1d0,0,8.8,0);
+mk(pyr,cyl(.05,.05,1.8,6),0xc9a55c,0,9.8,0);
+for(let i=0;i<3;i++){const a=i*2*PI/3;mk(pyr,new THREE.OctahedronGeometry(.22),0xffd35a,Math.cos(a)*1.2,7.2,Math.sin(a)*1.2)}
+const rotor=new THREE.Group();rotor.position.y=10.2;for(let i=0;i<8;i++){const b=new THREE.Group(),m=mk(b,BG(2.4,.04,.6),0xd9a86a,1.4,0,0);m.rotation.x=.5;b.rotation.y=i*PI/4;rotor.add(b)}pyr.add(rotor);
+// Schnee
+const NS=420,sp=new Float32Array(NS*3),sv=[];for(let i=0;i<NS;i++){const a=Math.random()*PI*2,r=Math.sqrt(Math.random())*5;sp[i*3]=Math.cos(a)*r;sp[i*3+1]=Math.random()*12;sp[i*3+2]=Math.sin(a)*r;sv.push(.8+Math.random()*1.2)}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));pyr.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.14,transparent:true,opacity:.9,depthWrite:false})));
+// Modi
+const mroot=new THREE.Group();S.add(mroot);let mode='3d',cam=vcam,arSrc,arCtx,arReady=false,az=.6,el=.25,dist=22,lit=true,spin=1.2;
+function set3D(){mode='3d';cam=vcam;S.add(pyr);pyr.scale.setScalar(1);S.background=BGC;if(arSrc)arSrc.domElement.style.display='none';resize();$('bAR').textContent='AR starten';$('bAR').classList.remove('on');say('Ziehen: drehen · Tippen: Kerzen an/aus')}
+function setAR(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werden. Die 3D-Ansicht bleibt aktiv.');return}
+ mode='ar';cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
+ if(arSrc){arSrc.domElement.style.display='';rs();say('Halte die Kamera auf den Marker');return}
+ arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
+ arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
+function initCtx(){arCtx=new THREEx.ArToolkitContext({cameraParametersUrl:BASE+'data/data/camera_para.dat',detectionMode:'mono'});
+ arCtx.init(()=>{acam.projectionMatrix.copy(arCtx.getProjectionMatrix());arReady=true;rs();say('Halte die Kamera auf den Marker')});
+ new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:'marker.patt'})}
+function rs(){if(!arSrc)return;arSrc.onResizeElement();arSrc.copyElementSizeTo(R.domElement);if(arCtx&&arCtx.arController)arSrc.copyElementSizeTo(arCtx.arController.canvas)}
+function resize(){if(mode=='ar'){rs();return}const c=R.domElement;c.style.width=c.style.height=c.style.margin='';R.setSize(innerWidth,innerHeight);vcam.aspect=innerWidth/innerHeight;vcam.fov=vcam.aspect<1?62:50;vcam.updateProjectionMatrix()}
+addEventListener('resize',resize);set3D();
+$('bAR').onclick=()=>mode=='3d'?setAR():set3D();
+$('bMk').onclick=()=>$('mk').classList.add('open');$('mx').onclick=()=>$('mk').classList.remove('open');
+// Eingabe
+const P=new Map();let moved=0,tD=0,p0=1;const pd=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
+const cv=$('c');
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tD=performance.now();if(P.size==2)p0=pd()});
+cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(mode!='3d')return;
+ if(P.size==1){az-=dx*.006;el=Math.max(-.1,Math.min(1.2,el+dy*.004))}else if(P.size==2){const d=pd();dist=Math.max(10,Math.min(40,dist*p0/d));p0=d}});
+const up=e=>{if(P.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup'){lit=!lit}P.delete(e.pointerId)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(10,Math.min(40,dist*(1+e.deltaY*.001)))},{passive:false});
+// Loop
+let last=performance.now(),t=0,lv=1;
+function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
+ if(mode=='3d'){if(!P.size)az+=dt*.15;vcam.position.set(Math.sin(az)*Math.cos(el)*dist,5+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);vcam.lookAt(0,4.6,0)}
+ else if(arReady&&arSrc&&arSrc.ready)arCtx.update(arSrc.domElement);
+ lv+=((lit?1:0)-lv)*Math.min(1,dt*5);spin+=((lit?1.3:.12)-spin)*Math.min(1,dt*1.5);rotor.rotation.y+=dt*spin;
+ flames.forEach((f,i)=>{f.visible=lv>.4;const s=lv*(.9+.25*Math.sin(t*9+i*1.7));f.scale.set(s,s*1.3,s)});warm.intensity=lv*(.9+.15*Math.sin(t*7));
+ const a=sg.attributes.position.array;for(let i=0;i<NS;i++){let y=a[i*3+1]-sv[i]*dt;if(y<0)y+=12;a[i*3+1]=y;a[i*3]+=Math.sin(t+i)*.3*dt}sg.attributes.position.needsUpdate=true;
+ R.render(S,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
