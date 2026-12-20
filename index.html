@@ -21,13 +21,13 @@ button.on{border-color:var(--amber);color:var(--amber)}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="top"><h1>Weihnachtspyramide</h1><div id="st">Ziehen: drehen · Tippen: Kerzen an/aus</div></div>
-<div class="bot"><button id="bAR">AR starten</button><button id="bMk">Marker zeigen</button></div>
+<div class="bot"><button id="bAR">AR starten</button><button id="bMk">Marker zeigen</button><button id="bOr" style="display:none">Ausrichtung</button></div>
 <div id="mk"><p>AR-Marker: Handykamera darauf halten. Auf Karte drucken oder am Bildschirm zeigen.</p><img id="mi" alt="AR-Marker" src="marker.png"><button id="mx">Schließen</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
 <script>
 const BASE='https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/',PI=Math.PI,$=id=>document.getElementById(id);
-const say=t=>$('st').textContent=t;const HIRO=!location.search.includes('own');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
+const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
 window.onerror=(m)=>say('Fehler: '+m);
 window.addEventListener('unhandledrejection',e=>say('Fehler: '+(e.reason&&e.reason.message||e.reason)));
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -66,9 +66,11 @@ const NS=420,sp=new Float32Array(NS*3),sv=[];for(let i=0;i<NS;i++){const a=Math.
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));pyr.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.14,transparent:true,opacity:.9,depthWrite:false})));
 // Modi
 const mroot=new THREE.Group();S.add(mroot);let mode='3d',cam=vcam,arSrc,arCtx,arReady=false,az=.6,el=.25,dist=22,lit=true,spin=1.2;
-function set3D(){mode='3d';cam=vcam;S.add(pyr);pyr.scale.setScalar(1);S.background=BGC;if(arSrc)arSrc.domElement.style.display='none';resize();$('bAR').textContent='AR starten';$('bAR').classList.remove('on');say('Ziehen: drehen · Tippen: Kerzen an/aus')}
+let oi=0;try{oi=+(localStorage.getItem('oi')||0)}catch(e){}const ORS=[0,-PI/2,PI/2,PI];
+function applyOr(){pyr.rotation.x=mode=='ar'?ORS[oi]:0}
+function set3D(){mode='3d';$('bOr').style.display='none';applyOr();cam=vcam;S.add(pyr);pyr.scale.setScalar(1);S.background=BGC;if(arSrc)arSrc.domElement.style.display='none';resize();$('bAR').textContent='AR starten';$('bAR').classList.remove('on');say('Ziehen: drehen · Tippen: Kerzen an/aus')}
 function setAR(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werden. Die 3D-Ansicht bleibt aktiv.');return}
- mode='ar';cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
+ mode='ar';$('bOr').style.display='';$('bOr').textContent='Ausrichtung '+(oi+1)+'/4';applyOr();cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
  if(arSrc){arSrc.domElement.style.display='';rs();say('Halte die Kamera auf den Marker');return}
  arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
  arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);if(arSrc.domElement.readyState>=3)initCtx();setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
@@ -79,6 +81,7 @@ function rs(){if(!arSrc)return;arSrc.onResizeElement();arSrc.copyElementSizeTo(R
 function resize(){if(mode=='ar'){rs();return}const c=R.domElement;c.style.width=c.style.height=c.style.margin='';R.setSize(innerWidth,innerHeight);vcam.aspect=innerWidth/innerHeight;vcam.fov=vcam.aspect<1?62:50;vcam.updateProjectionMatrix()}
 addEventListener('resize',resize);set3D();
 $('bAR').onclick=()=>mode=='3d'?setAR():set3D();
+$('bOr').onclick=()=>{oi=(oi+1)%4;try{localStorage.setItem('oi',oi)}catch(e){}applyOr();$('bOr').textContent='Ausrichtung '+(oi+1)+'/4'};
 $('bMk').onclick=()=>$('mk').classList.add('open');$('mx').onclick=()=>$('mk').classList.remove('open');
 // Eingabe
 const P=new Map();let moved=0,tD=0,p0=1;const pd=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
