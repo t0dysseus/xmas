@@ -27,7 +27,7 @@ button.on{border-color:var(--amber);color:var(--amber)}
 <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
 <script>
 const BASE='https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/',PI=Math.PI,$=id=>document.getElementById(id);
-const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
+const say=t=>$('st').textContent=t;const HIRO=!location.search.includes('own');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
 window.onerror=(m)=>say('Fehler: '+m);
 window.addEventListener('unhandledrejection',e=>say('Fehler: '+(e.reason&&e.reason.message||e.reason)));
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
