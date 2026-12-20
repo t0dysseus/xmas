@@ -27,7 +27,9 @@ button.on{border-color:var(--amber);color:var(--amber)}
 <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
 <script>
 const BASE='https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/',PI=Math.PI,$=id=>document.getElementById(id);
-const say=t=>$('st').textContent=t;
+const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src=BASE+'data/images/hiro.png';
+window.onerror=(m)=>say('Fehler: '+m);
+window.addEventListener('unhandledrejection',e=>say('Fehler: '+(e.reason&&e.reason.message||e.reason)));
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(),vcam=new THREE.PerspectiveCamera(50,1,.1,200),acam=new THREE.Camera();S.add(acam);
 const BGC=new THREE.Color(0x0e1a38);S.background=BGC;
@@ -69,10 +71,10 @@ function setAR(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werd
  mode='ar';cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
  if(arSrc){arSrc.domElement.style.display='';rs();say('Halte die Kamera auf den Marker');return}
  arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
- arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
-function initCtx(){arCtx=new THREEx.ArToolkitContext({cameraParametersUrl:BASE+'data/data/camera_para.dat',detectionMode:'mono'});
- arCtx.init(()=>{acam.projectionMatrix.copy(arCtx.getProjectionMatrix());arReady=true;rs();say('Halte die Kamera auf den Marker')});
- new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:'marker.patt'})}
+ arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);if(arSrc.domElement.readyState>=3)initCtx();setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
+function initCtx(){if(arCtx)return;arCtx=new THREEx.ArToolkitContext({cameraParametersUrl:BASE+'data/data/camera_para.dat',detectionMode:'mono'});
+ arCtx.init(()=>{acam.projectionMatrix.copy(arCtx.getProjectionMatrix());arReady=true;mroot.visible=false;rs();say('Suche Marker …')});
+ new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:HIRO?BASE+'data/data/patt.hiro':'marker.patt'})}
 function rs(){if(!arSrc)return;arSrc.onResizeElement();arSrc.copyElementSizeTo(R.domElement);if(arCtx&&arCtx.arController)arSrc.copyElementSizeTo(arCtx.arController.canvas)}
 function resize(){if(mode=='ar'){rs();return}const c=R.domElement;c.style.width=c.style.height=c.style.margin='';R.setSize(innerWidth,innerHeight);vcam.aspect=innerWidth/innerHeight;vcam.fov=vcam.aspect<1?62:50;vcam.updateProjectionMatrix()}
 addEventListener('resize',resize);set3D();
@@ -91,7 +93,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(10,Math.min(40,
 let last=performance.now(),t=0,lv=1;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
  if(mode=='3d'){if(!P.size)az+=dt*.15;vcam.position.set(Math.sin(az)*Math.cos(el)*dist,5+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);vcam.lookAt(0,4.6,0)}
- else if(arReady&&arSrc&&arSrc.ready)arCtx.update(arSrc.domElement);
+ else if(arReady&&arSrc&&arSrc.ready){arCtx.update(arSrc.domElement);say(mroot.visible?'Marker erkannt':'Suche Marker …')}
  lv+=((lit?1:0)-lv)*Math.min(1,dt*5);spin+=((lit?1.3:.12)-spin)*Math.min(1,dt*1.5);rotor.rotation.y+=dt*spin;
  flames.forEach((f,i)=>{f.visible=lv>.4;const s=lv*(.9+.25*Math.sin(t*9+i*1.7));f.scale.set(s,s*1.3,s)});warm.intensity=lv*(.9+.15*Math.sin(t*7));
  const a=sg.attributes.position.array;for(let i=0;i<NS;i++){let y=a[i*3+1]-sv[i]*dt;if(y<0)y+=12;a[i*3+1]=y;a[i*3]+=Math.sin(t+i)*.3*dt}sg.attributes.position.needsUpdate=true;
