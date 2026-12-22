@@ -25,9 +25,16 @@ button.on{border-color:var(--amber);color:var(--amber)}
 .top,.bot,#hint{z-index:5}
 #snd{padding:9px 12px}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.34) 100%)}
+body:not(.ui) h1,body:not(.ui) #chips,body:not(.ui) #x{display:none}
+.top .btns{margin-left:auto;order:2}
+#ui{width:40px;height:40px;padding:0;opacity:.55}
+#panel{display:block;opacity:0;visibility:hidden;transform:translateY(14px);transition:.5s;margin-left:auto;margin-right:auto;width:calc(100% - 28px)}
+#panel.open{opacity:1;visibility:visible;transform:none}
+.met{position:fixed;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,rgba(255,217,140,.6),transparent);transform:rotate(-24deg);opacity:0;pointer-events:none;animation:met 1.1s ease-out forwards}
+@keyframes met{20%{opacity:1}100%{opacity:0;translate:-190px 85px}}
 </style></head><body>
 <canvas id="c"></canvas>
-<div class="top"><h1>Winterstadt</h1></div>
+<div class="top"><h1>Winterstadt</h1><div class="btns"><button id="ui" aria-label="Menü">☰</button></div></div>
 <div class="bot"><div id="panel"><button id="x" aria-label="Schließen">×</button><h2 id="pt"></h2><p id="px"></p></div><div id="chips"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -68,7 +75,7 @@ const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(50,1,.5,400);
 const skyD=new THREE.Color(0xbfd4ea),skyN=new THREE.Color(0x0f1630);
-S.background=skyD.clone();S.fog=new THREE.Fog(0xbfd4ea,80,210);
+S.background=skyD.clone();S.fog=new THREE.Fog(0xbfd4ea,125,290);
 const hemi=new THREE.HemisphereLight(0xffffff,0xb7c4d6,.95),sun=new THREE.DirectionalLight(0xfff0d6,.9);
 sun.position.set(-30,40,30);S.add(hemi,sun);
 const topD=new THREE.Color(0x7aa0d4),topN=new THREE.Color(0x05081a),skyU={top:{value:topD.clone()},bot:{value:skyD.clone()}};
@@ -82,7 +89,7 @@ function mk(g,geo,c,x,y,z){const m=new THREE.Mesh(geo,M(c));m.position.set(x,y,z
 function roof(g,depth,len,y,c){const s=depth/Math.SQRT2,m=mk(g,BG(len,s,s),c,0,y,0);m.rotation.x=PI/4}
 const SN=0xf4f8fc,GR=0x2f8a78;
 // ground & river
-mk(S,new THREE.PlaneGeometry(500,500).rotateX(-PI/2),0xe9f0f6,0,0,0);
+mk(S,new THREE.PlaneGeometry(500,500).rotateX(-PI/2),0xbfd0ee,0,0,0);
 
 const D=new THREE.Object3D();
 const CX=30,CZ=-50,RR=52,ap=(th,o=0)=>[CX+(RR+o)*Math.cos(th),CZ+(RR+o)*Math.sin(th)];
@@ -126,6 +133,95 @@ function wins(i,z,xs,ys){const g=LG[i];ys.forEach(y=>xs.forEach(x=>{const m=new 
 const rng=(a,b,s)=>{const r=[];for(let x=a;x<=b+.01;x+=s)r.push(x);return r};
 wins(2,2.28,rng(-6.5,6.5,1.3).filter(x=>Math.abs(x)>1.7&&Math.abs(x)<5.3),[1.4,2.9,4.4]);wins(1,2.53,rng(0,5.2,1.1),[1.5,3.2]);wins(4,2.53,rng(-4,4,1.3),[1.4,3.2,4.9]);
 wins(7,4.53,rng(-4.6,4.6,1.4),[1.4,3.8]);wins(3,3.53,rng(-1,1,1),[1.5,4]);wins(0,3.53,rng(-2.4,2.4,1.2),[1.5,3.3]);
+/* ===== Detailmodelle ===== */
+{const V2=THREE.Vector2,GOLD=0xd6b25a,DK=0x3c3430;
+const shp=(w,h,t)=>{const s=new THREE.Shape(),a=w/2;s.moveTo(-a,0);s.lineTo(a,0);
+ if(t=='rect'){s.lineTo(a,h);s.lineTo(-a,h)}else if(t=='arch'){s.lineTo(a,h-a);s.absarc(0,h-a,a,0,PI)}else{s.lineTo(a,h*.6);s.quadraticCurveTo(a,h*.85,0,h);s.quadraticCurveTo(-a,h*.85,-a,h*.6)}
+ return new THREE.ShapeGeometry(s,8)};
+const GC={},geo=(w,h,t)=>GC[w+t+h]||(GC[w+t+h]=shp(w,h,t));
+// Fenster mit Steinrahmen und Sprosse; ry dreht es auf eine Seitenwand
+function win(g,x,y,z,w,h,t,fr=0xefe6d2,ry=0){const o=new THREE.Group();o.position.set(x,y,z);o.rotation.y=ry;g.add(o);
+ mk(o,geo(w+.16,h+.16,t),fr,0,-.08,.02);const m=new THREE.Mesh(geo(w,h,t),winMat);m.position.z=.04;o.add(m);mk(o,BG(.05,h*.9,.02),fr,0,h*.45,.06)}
+// Fensterreihen auf Vorder- und Rückseite (hw = halbe Tiefe) oder an den Seiten
+const rows=(g,xs,ys,hw,w,h,t,fr)=>ys.forEach(y=>xs.forEach(x=>{win(g,x,y,hw+.01,w,h,t,fr);win(g,-x,y,-hw-.01,w,h,t,fr,PI)}));
+const sides=(g,zs,ys,hw,w,h,t,fr)=>ys.forEach(y=>zs.forEach(z=>[1,-1].forEach(s=>win(g,s*(hw+.01),y,z,w,h,t,fr,s*PI/2))));
+const lathe=(g,p,c,x,y,z,n=24)=>mk(g,new THREE.LatheGeometry(p.map(a=>new V2(a[0],a[1])),n),c,x,y,z);
+const ball=(g,r,c,x,y,z)=>mk(g,new THREE.SphereGeometry(r,10,8),c,x,y,z);
+const tip=(g,x,y,z)=>{mk(g,cyl(.04,.04,.9,6),GOLD,x,y+.45,z);ball(g,.16,GOLD,x,y+.3,z);mk(g,BG(.4,.07,.07),GOLD,x,y+.75,z)};
+const onion=(g,r,c,x,y,z)=>{lathe(g,[[r*.7,0],[r,r*.4],[r*.95,r*.8],[r*.55,r*1.2],[r*.18,r*1.5],[.05,r*1.9]],c,x,y,z,16);tip(g,x,y+r*1.8,z)};
+const ribs=(g,p,c,y,n)=>{for(let i=0;i<n;i++){const a=i*PI*2/n;g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(q=>new V(Math.cos(a)*q[0],y+q[1],Math.sin(a)*q[0]))),12,.08,5),M(c)))}};
+const col=(g,x,y,z,h,r,c)=>{mk(g,BG(r*2.8,.25,r*2.8),c,x,y+.12,z);mk(g,cyl(r*.82,r,h,12),c,x,y+h/2,z);mk(g,BG(r*2.8,.25,r*2.8),c,x,y+h,z)};
+const tri=(g,w,h,d,c,x,y,z,ry=0)=>{const s=new THREE.Shape();s.moveTo(-w/2,0);s.lineTo(w/2,0);s.lineTo(0,h);const gm=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});gm.translate(0,0,-d/2);mk(g,gm,c,x,y,z).rotation.y=ry};
+const band=(g,w,d,y,c)=>mk(g,BG(w,.22,d),c,0,y,0);
+const spire=(g,x,y,z,r,h,c)=>{mk(g,cone(r,h,8),c,x,y+h/2,z);tip(g,x,y+h-.2,z)};
+const reset=i=>{const g=LG[i];while(g.children.length)g.remove(g.children[0]);return g};
+let g,c;
+// 0 Frauenkirche Dresden: Portal, Ecktürme, steinerne Glocke mit Laterne
+g=reset(0);c=0xd9c49a;mk(g,BG(7,5,7),c,0,2.5,0);band(g,7.5,7.5,.2,0xb9a47e);band(g,7.5,7.5,5,0xefe2bd);
+rows(g,[-1.9,1.9],[.8],3.5,.7,1.7,'arch');rows(g,[-1.9,0,1.9],[3.2],3.5,.6,1.2,'arch');sides(g,[-1.8,0,1.8],[.8,3.2],3.5,.6,1.4,'arch');
+win(g,0,.3,3.52,1.3,2.3,'arch',0xfff1d0);[-.95,.95].forEach(x=>col(g,x,.2,3.75,2.6,.18,0xefe2bd));tri(g,2.6,.8,.6,0xefe2bd,0,3,3.7);
+mk(g,cyl(3,3.2,1.6,32),c,0,5.8,0);for(let i=0;i<12;i++){const a=i*PI/6;win(g,Math.sin(a)*3.12,5.3,Math.cos(a)*3.12,.42,.9,'arch',0xefe2bd,a)}
+const bell=[[3.15,0],[2.9,.5],[2.3,1.2],[1.95,2.1],[1.75,3],[1.3,3.7],[.75,4]];lathe(g,bell,0xa9a596,0,6.6,0,32);ribs(g,bell,0xd9c49a,6.6,8);
+mk(g,cyl(.95,.95,.25,16),0xefe2bd,0,10.7,0);for(let i=0;i<8;i++){const a=i*PI/4;mk(g,cyl(.09,.09,1.5,6),c,Math.cos(a)*.6,11.55,Math.sin(a)*.6)}
+mk(g,cyl(.4,.4,1.5,8),DK,0,11.55,0);lathe(g,[[.85,0],[.7,.4],[.3,.7],[.2,1.3],[.05,1.6]],0x7d8486,0,12.3,0);tip(g,0,13.8,0);
+[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{const x=a*3.4,z=b*3.4;mk(g,cyl(.75,.8,6.4,8),c,x,3.2,z);mk(g,cyl(.95,.95,.25,8),0xefe2bd,x,6.4,z);mk(g,cyl(.55,.6,1.2,8),c,x,7.1,z);
+ lathe(g,[[.75,0],[.65,.5],[.25,.9],[.3,1.2],[.05,1.9]],0x6f777a,x,7.7,z,12);tip(g,x,9.4,z);[2,4.4].forEach(y=>win(g,x+a*.57,y,z+b*.57,.3,.8,'arch',0xefe2bd,Math.atan2(a,b)))});
+// 1 Frauenkirche München: Backsteinschiff, zwei Türme mit welschen Hauben
+g=reset(1);c=0xb5694a;mk(g,BG(9,5.2,5),c,1.4,2.6,0);tri(g,5.4,3.4,9.2,0x9c3f2a,1.4,5.2,0,PI/2);
+rows(g,[0,1.5,3,4.5],[.8],2.5,.6,3.3,'gothic');
+[-5.2,-2.4].forEach(x=>{mk(g,BG(2.6,11,2.6),c,x,5.5,0);[4,8,11].forEach(y=>mk(g,BG(2.85,.18,2.85),0xe2cdaa,x,y,0));
+ [1,4.8,8.6].forEach(y=>[-.5,.5].forEach(d=>{win(g,x+d,y,1.31,.45,1.7,'gothic');win(g,x+d,y,-1.31,.45,1.7,'gothic',undefined,PI)}));
+ mk(g,cyl(1.25,1.4,1.3,8),c,x,11.7,0);onion(g,1.5,GR,x,12.35,0)});
+win(g,-3.8,.1,2.52,1,2,'gothic');
+// 2 Neues Rathaus: Arkaden, Spitzbogenfenster, Giebel, Flügel, Uhrturm
+g=reset(2);c=0x9d8768;mk(g,BG(15,6,4.5),c,0,3,0);tri(g,4.9,2.2,15.2,0x4f4a50,0,6,0,PI/2);[2.1,4.1,6].forEach(y=>band(g,15.3,4.8,y,0xcbb794));
+const xs=[-5.4,-4.3,-3.2,-2.1,2.1,3.2,4.3,5.4];rows(g,xs,[.15],2.25,.7,1.5,'arch');rows(g,xs,[2.4,4.4],2.25,.45,1.3,'gothic');
+[-6.8,6.8].forEach(x=>{mk(g,BG(2,7.4,5.2),c,x,3.7,0);tri(g,2.2,1.8,5.3,0xcbb794,x,7.4,0);rows(g,[x-.45,x+.45],[.5,2.6,4.7],2.6,.4,1.4,'gothic');[-.9,.9].forEach(d=>spire(g,x+d,7.3,2.4,.22,1.5,0x5f6b66))});
+[-4.3,-2.1,2.1,4.3].forEach(x=>{tri(g,1.3,1.5,.4,0xcbb794,x,6,2.3);spire(g,x,7.3,2.3,.14,.9,0x5f6b66)});
+mk(g,BG(2.8,13,2.8),0xb29c7b,0,6.5,1.2);win(g,0,.1,2.62,1.5,2.6,'gothic');[4,7].forEach(y=>[-.6,.6].forEach(x=>win(g,x,y,2.62,.55,2,'gothic')));
+mk(g,new THREE.CircleGeometry(.75,24),0xf4eedc,0,11.2,2.63);mk(g,BG(.07,.6,.03),DK,0,11.45,2.66);mk(g,BG(.42,.07,.03),DK,.18,11.2,2.66);
+band(g,3.4,3.4,13,0xcbb794).position.z=1.2;mk(g,BG(2,2.2,2),0xb29c7b,0,14.2,1.2);[-.4,.4].forEach(x=>win(g,x,13.5,2.21,.4,1.3,'gothic'));
+[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>spire(g,a*1.4,13,1.2+b*1.4,.3,2.4,0x5f6b66));spire(g,0,15.3,1.2,1.3,4.6,0x5f6b66);
+// 3 Theatinerkirche: Zwillingstürme, Voluten-Giebel, Tambourkuppel
+g=reset(3);c=0xe9c65e;mk(g,BG(6,6,7),c,0,3,0);[.3,3.4,6].forEach(y=>band(g,6.4,7.4,y,0xf6ecc4));tri(g,4,1.6,.6,0xf6ecc4,0,6,3.5);
+win(g,0,.2,3.52,1.2,2.4,'arch');win(g,0,3.8,3.52,1,1.6,'arch');[-1.3,1.3].forEach(x=>col(g,x,.3,3.65,5.5,.18,0xf6ecc4));sides(g,[-2,0,2],[1,3.9],3,.65,1.5,'arch');
+mk(g,cyl(2.1,2.2,2.6,24),c,0,7.3,0);for(let i=0;i<8;i++){const a=i*PI/4;win(g,Math.sin(a)*2.17,6.7,Math.cos(a)*2.17,.55,1.4,'arch',undefined,a)}
+const d3=[[2.3,0],[2.15,.9],[1.6,1.7],[.6,2.25]];lathe(g,d3,GR,0,8.6,0);ribs(g,d3,0xf6ecc4,8.6,8);mk(g,cyl(.5,.55,1.1,8),c,0,11.3,0);onion(g,.6,GR,0,11.85,0);
+[-2.4,2.4].forEach(x=>{mk(g,BG(1.8,8.4,1.8),c,x,4.2,3.6);[3.4,6,8.4].forEach(y=>mk(g,BG(2.1,.2,2.1),0xf6ecc4,x,y,3.6));[1,4,6.5].forEach(y=>win(g,x,y,4.52,.6,1.4,'arch'));
+ mk(g,cyl(.75,.85,1.2,8),c,x,9,3.6);onion(g,1,GR,x,9.6,3.6)});
+// 4 Rotes Rathaus: Seitenflügel, Mittelturm mit Ecktürmchen
+g=reset(4);c=0xb5472e;const T=0xd98a5c;mk(g,BG(10,5.6,5),c,0,2.8,0);[1.9,3.8,5.6].forEach(y=>band(g,10.3,5.3,y,T));
+rows(g,[-4.1,-3.1,-2.1,2.1,3.1,4.1],[.3,2.2,4.1],2.5,.55,1.3,'arch',T);sides(g,[-1.4,0,1.4],[.3,2.2,4.1],5,.55,1.3,'arch',T);
+[-4.6,4.6].forEach(x=>{mk(g,BG(1.6,7,5.4),c,x,3.5,0);mk(g,cone(1.3,1,4),0x6b4a44,x,7.5,0).rotation.y=PI/4});
+mk(g,BG(2.8,12,2.8),c,0,6,1.4);win(g,0,.1,2.82,1.4,2.4,'arch',T);[3.2,6.2].forEach(y=>[-.6,.6].forEach(x=>win(g,x,y,2.82,.6,2.2,'arch',T)));
+mk(g,new THREE.CircleGeometry(.7,24),0xf4eedc,0,10.3,2.83);band(g,3.3,3.3,12,T).position.z=1.4;mk(g,BG(2.2,2,2.2),c,0,13,1.4);[-.45,.45].forEach(x=>win(g,x,12.4,2.51,.45,1.3,'arch',T));
+[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{mk(g,cyl(.28,.32,2.2,8),c,a*1.35,13,1.4+b*1.35);spire(g,a*1.35,14.1,1.4+b*1.35,.36,1.2,0x7d8b7a)});
+band(g,2.6,2.6,14.1,T).position.z=1.4;mk(g,cone(1.5,1.8,4),0x6b4a44,0,15.1,1.4).rotation.y=PI/4;mk(g,cyl(.04,.04,2,6),DK,0,16.8,1.4);mk(g,BG(.8,.45,.04),0xc0392b,.4,17.5,1.4);
+// 5 Fernsehturm mit Sockelbau (Faltdach)
+g=reset(5);mk(g,cyl(.42,.95,27,16),0xdadde0,0,13.5,0);
+for(let i=0;i<8;i++){const a=i*PI/4;tri(g,2.7,2.4,.3,0xeef1f4,Math.sin(a)*2.6,1.4,Math.cos(a)*2.6,a);win(g,Math.sin(a)*3.02,.1,Math.cos(a)*3.02,1.8,1.3,'rect',0xc9ccd0,a)}
+mk(g,cyl(3,3,1.5,8),0xc9ccd0,0,.75,0).rotation.y=PI/8;mk(g,cyl(.7,.55,1,16),0x8d9298,0,26.6,0);ball(g,2.6,0xc9ced6,0,29,0);
+[[-.35,2.6],[.35,2.6]].forEach(([y,r])=>mk(g,new THREE.TorusGeometry(r,.13,6,40),DK,0,29+y,0).rotation.x=PI/2);for(let i=0;i<28;i++){const a=i*PI/14,m=new THREE.Mesh(BG(.3,.4,.08),winMat);m.position.set(Math.sin(a)*2.62,29,Math.cos(a)*2.62);m.rotation.y=a;g.add(m)}
+mk(g,cyl(.6,.8,1.6,12),0xc9ccd0,0,32,0);[0,1,2,3,4,5,6].forEach(i=>mk(g,cyl(.2-i*.02,.22-i*.02,1.3,8),i%2?0xf2efe8:0xc0392b,0,33.4+i*1.3,0));
+mk(g,cyl(2.2,2.2,44,6),0,0,22,0).material=new THREE.MeshBasicMaterial({visible:false});
+// 6 Brandenburger Tor: Doppelsäulen, Attika, Quadriga
+g=reset(6);c=0xe2d6b8;mk(g,BG(11,.4,3.6),0xbfb294,0,.2,0);
+[-4.4,-2.75,-1.25,1.25,2.75,4.4].forEach(x=>[-1,1].forEach(z=>col(g,x,.4,z,4.7,.34,c)));[-4.4,-2.75,-1.25,1.25,2.75,4.4].forEach(x=>mk(g,BG(.35,4.7,1.5),0xd3c6a6,x,2.75,0));
+mk(g,BG(10.4,.7,3),c,0,5.6,0);for(let x=-4.9;x<5;x+=.7)[-1,1].forEach(z=>mk(g,BG(.2,.45,.06),0xb8a988,x,5.6,z*1.52));band(g,10.8,3.4,6.05,0xefe5cb);mk(g,BG(5,1,2.4),c,0,6.6,0);band(g,3.6,2.2,7.2,0xefe5cb);
+const Q=0x5f9c86,b=(w,h,d,x,y,z,r=0)=>{mk(g,BG(w,h,d),Q,x,y,z).rotation.x=r};
+[-1.05,-.35,.35,1.05].forEach(x=>{b(.34,.42,.9,x,8,.35);b(.2,.6,.24,x,8.38,.78,.45);b(.2,.22,.42,x,8.68,1.02);[[-.1,.7],[.1,.7],[-.1,0],[.1,0]].forEach(([d,z])=>b(.08,.55,.09,x+d,7.55,z,z>.5&&d<0?-.6:0))});
+b(1.1,.5,.6,0,7.9,-.55);[-.65,.65].forEach(x=>mk(g,new THREE.TorusGeometry(.34,.07,6,16),Q,x,7.65,-.55).rotation.y=PI/2);
+mk(g,cone(.28,1.1,8),Q,0,8.7,-.55);ball(g,.17,Q,0,9.4,-.55);mk(g,cyl(.03,.03,1.6,6),Q,.35,9.3,-.5);mk(g,new THREE.TorusGeometry(.24,.05,6,16),GOLD,.35,10.2,-.5);[-1,1].forEach(s=>mk(g,BG(.6,.3,.05),Q,s*.38,9.1,-.6).rotation.z=s*.6);
+[-6.8,6.8].forEach(x=>{mk(g,BG(2.6,3,3),c,x,1.5,0);tri(g,2.9,.8,3.2,0xefe5cb,x,3,0);[-.9,0,.9].forEach(d=>col(g,x+d,0,1.75,2.7,.15,c))});
+// 7 Berliner Dom: Portalbogen, Säulen, Hauptkuppel, vier Kuppeltürme
+g=reset(7);c=0xd6c9a7;const L=0xeee3c4;mk(g,BG(11,6,9),c,0,3,0);[.2,3.6,6].forEach(y=>band(g,11.4,9.4,y,L));
+rows(g,[-4.4,-3.3],[.8,4],4.5,.65,1.6,'arch',L);sides(g,[-2.6,-.9,.9,2.6],[.8,4],5.5,.65,1.6,'arch',L);
+mk(g,BG(5,7,1),c,0,3.5,4.8);win(g,0,.1,5.31,2.4,4.6,'arch',L);[-2.3,-1.55,1.55,2.3].forEach(x=>col(g,x,0,5.6,5,.24,L));band(g,5.6,2,5.3,L).position.z=5.1;tri(g,5.4,1.7,1.2,L,0,7,4.9);ball(g,.25,GOLD,0,8.9,4.9);
+mk(g,cyl(3.7,3.9,3,32),c,0,7.6,0);for(let i=0;i<16;i++){const a=i*PI/8;win(g,Math.sin(a)*3.82,6.8,Math.cos(a)*3.82,.6,1.6,'arch',L,a);col(g,Math.sin(a+PI/16)*3.95,6.1,Math.cos(a+PI/16)*3.95,2.8,.14,L)}
+mk(g,cyl(4.1,4.1,.35,32),L,0,9.2,0);const d7=[[3.8,0],[3.65,1.4],[2.9,2.9],[1.7,3.8],[.8,4.15]];lathe(g,d7,GR,0,9.35,0,32);ribs(g,d7,GOLD,9.35,12);
+for(let i=0;i<8;i++){const a=i*PI/4;mk(g,cyl(.08,.08,1.2,6),L,Math.cos(a)*.65,14,Math.sin(a)*.65)}mk(g,cyl(.4,.4,1.2,8),DK,0,14,0);lathe(g,[[.9,0],[.65,.55],[.15,.9],[.05,1.2]],GR,0,14.6,0);tip(g,0,15.7,0);
+[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{const x=a*4.6,z=b*3.6;mk(g,BG(2,8.4,2),c,x,4.2,z);mk(g,BG(2.3,.25,2.3),L,x,8.4,z);mk(g,cyl(.85,.9,1.4,8),c,x,9.2,z);
+ for(let i=0;i<4;i++){const r=i*PI/2;win(g,x+Math.sin(r)*.9,8.7,z+Math.cos(r)*.9,.4,1,'arch',L,r)}lathe(g,[[1.05,0],[.95,.6],[.55,1.1],[.15,1.35]],GR,x,9.9,z,16);tip(g,x,11.1,z)})}
 // bridges
 function bridge(th,w,col,lamps){const g=new THREE.Group();mk(g,BG(w,.7,15),col,0,1.4,0);mk(g,BG(w+.3,.2,15),SN,0,1.8,0);[-1,1].forEach(s=>mk(g,BG(.35,.8,15),col,s*w/2,2.1,0));
 [-3.2,0,3.2].forEach(z=>{const t=mk(g,new THREE.TorusGeometry(1.2,.3,6,14,PI),col,0,.1,z);t.rotation.y=PI/2});
@@ -192,31 +288,70 @@ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferA
 const snow=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.38,transparent:true,opacity:.9,depthWrite:false}));snow.frustumCulled=false;S.add(snow);
 // controls
 const HOME=new V(12,6,-30),tgt=HOME.clone(),tgtG=HOME.clone();
-let az=.1,el=.5,dist=96,distG=96,night=0,nightG=0,cur=-1;
+let az=.1,el=.36,dist=innerWidth<innerHeight?135:96,distG=dist,night=.85,nightG=.85,cur=-1;
 const P=new Map(),$=id=>document.getElementById(id),panel=$('panel');
 const pd=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
 let pinch0=1,moved=0,tD=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tD=performance.now();if(P.size==2)pinch0=pd();});
 cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+if(fly)return;
 if(P.size==1){az=clamp(az-dx*.0055,-1.1,1.1);el=clamp(el+dy*.004,.08,1.3)}else if(P.size==2){const d=pd();distG=clamp(distG*pinch0/d,14,140);pinch0=d}});
 const up=e=>{if(P.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup')pick(e);P.delete(e.pointerId)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();distG=clamp(distG*(1+e.deltaY*.001),14,140)},{passive:false});
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
-function pick(e){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,C);const h=ray.intersectObjects(LG,true)[0];if(!h)return show(-1);let o=h.object;while(o&&o.userData.i===undefined)o=o.parent;show(o.userData.i)}
-function show(i){if(i>=0)SFX.play(('lm:'+LM[i].name) in SOUNDS?'lm:'+LM[i].name:'landmark');else if(cur>=0)SFX.play('close');cur=i;if(i<0){tgtG.copy(HOME);distG=96;panel.classList.remove('open');return}const l=LM[i];tgtG.copy(l.p);distG=l.d;$('pt').textContent=l.name;$('px').textContent=l.info;panel.classList.add('open')}
+function pick(e){mv.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mv,C);const h=ray.intersectObjects(LG,true)[0];if(!h)return;let o=h.object;while(o&&o.userData.i===undefined)o=o.parent;show(o.userData.i)}
+function show(i){if(i>=0)SFX.play(('lm:'+LM[i].name) in SOUNDS?'lm:'+LM[i].name:'landmark');else if(cur>=0)SFX.play('close');cur=i;if(i<0){fly=null;sel=9;tgtG.copy(HOME);distG=innerWidth<innerHeight?135:96;panel.classList.remove('open');return}const l=LM[i];startFly(i);$('pt').textContent=l.name;$('px').textContent=l.info;panel.classList.add('open')}
+$('ui').onclick=()=>document.body.classList.toggle('ui');
 $('x').onclick=()=>show(-1);
 LM.forEach((l,i)=>{const b=document.createElement('button');b.textContent=l.name;b.onclick=()=>show(i);$('chips').appendChild(b)});
 function resize(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.fov=C.aspect<1?68:50;C.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
+/* ===== Kamerafahrt & Lichteffekte ===== */
+const ease=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
+let fly=null;
+function startFly(i){const l=LM[i],home=fly?fly.home:{az,el,dist:distG,tgt:tgtG.clone()};
+ let front=LG[i].rotation.y-PI/4;
+ fly={t:0,l,home,az,el,dist,tgt:tgt.clone(),front,back:null};
+ halo.position.set(l.p.x,.2,l.p.z);spiral.position.set(l.p.x,0,l.p.z);spiral.scale.set(1,l.p.y/9,1);sel=0}
+function camera(dt){if(!fly)return false;const f=fly;f.t+=dt;
+ if(f.t<3){const k=ease(f.t/.9);tgt.copy(f.tgt).lerp(f.l.p,k);dist=mix(f.dist,f.l.d*.9,k);el=mix(f.el,.34,k);az=f.az+(f.front-f.az)*k+PI/2*ease(f.t/3)}
+ else{if(!f.back)f.back={az,el,dist};const k=ease((f.t-3)/1.4),h=f.home,b=f.back;
+  tgt.copy(f.l.p).lerp(h.tgt,k);dist=mix(b.dist,h.dist,k);el=mix(b.el,h.el,k);az=mix(b.az,h.az,k);
+  if(k>=1){distG=h.dist;tgtG.copy(h.tgt);fly=null}}
+ return true}
+// runde, weiche Lichtpunkte
+function radial(stops){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);stops.forEach(([o,v])=>g.addColorStop(o,v));x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)}
+const dot=radial([[0,'#fff'],[.35,'rgba(255,255,255,.85)'],[1,'rgba(255,255,255,0)']]),soft=radial([[0,'rgba(255,255,255,.9)'],[.4,'rgba(255,255,255,.25)'],[1,'rgba(255,255,255,0)']]);
+[glow,snow.material,starM,rmat].forEach(m=>{m.map=dot;m.needsUpdate=true});starM.size=2.6;
+const ADD={transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
+const aur=pts(lights,0xffc861,3.2);Object.assign(aur,ADD,{map:soft,opacity:.22});
+// warme Anstrahlung der Sehenswürdigkeiten
+function disc(r,color,op){const m=new THREE.Mesh(new THREE.PlaneGeometry(r,r).rotateX(-PI/2),new THREE.MeshBasicMaterial(Object.assign({map:soft,color,opacity:op},ADD)));S.add(m);return m}
+LM.forEach(l=>disc(24,0xff9a3c,.5).position.set(l.p.x,.12,l.p.z));
+const halo=disc(30,0xffd27a,0);
+// Mond
+const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:radial([[0,'#fff'],[.16,'#fdf6e0'],[.2,'rgba(200,215,255,.35)'],[1,'rgba(200,215,255,0)']]),fog:false,transparent:true,depthWrite:false}));moon.position.set(-75,34,-230);moon.scale.set(48,48,1);S.add(moon);
+// goldener Glitzer um das gewählte Gebäude
+const sq=[];for(let i=0;i<220;i++){const a=i*.31,r=7.5-i/220*4+rnd();sq.push(Math.cos(a)*r,i/220*17+rnd(),Math.sin(a)*r)}
+const spg=new THREE.BufferGeometry();spg.setAttribute('position',new THREE.Float32BufferAttribute(sq,3));
+const spiral=new THREE.Points(spg,new THREE.PointsMaterial(Object.assign({map:dot,color:0xffd978,size:.8,opacity:0},ADD)));S.add(spiral);
+let sel=9;
+function effects(dt){sel+=dt;const o=ease(sel/.6)*(1-ease((sel-3)/1.4));spiral.rotation.y+=dt*1.1;spiral.material.opacity=o;spiral.material.size=.7+.25*Math.sin(sel*9);halo.material.opacity=o*.9}
+// Sternschnuppen am oberen Himmel
+(function meteor(){const m=document.createElement('i');m.className='met';m.style.left=(25+Math.random()*75)+'%';m.style.top=(Math.random()*9)+'%';document.body.appendChild(m);setTimeout(()=>m.remove(),1200);setTimeout(meteor,2000+Math.random()*3500)})();
+
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;sun.color.set(0xcddcff);sun.position.set(-45,55,20);sun.target.position.set(5,0,-25);S.add(sun.target);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004;sun.shadow.normalBias=.06;Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:200});
+S.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial){o.castShadow=o!==S.children.find(m=>m.geometry&&m.geometry.type=='PlaneGeometry');o.receiveShadow=true}});
 const tmp=new THREE.Color();let last=performance.now(),t0=0;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;t0+=dt;
-az=clamp(az,-1.1,1.1);
-dist+=(distG-dist)*Math.min(1,dt*4);tgt.lerp(tgtG,Math.min(1,dt*4));
+if(!camera(dt)){az=clamp(az,-1.1,1.1);dist+=(distG-dist)*Math.min(1,dt*4);tgt.lerp(tgtG,Math.min(1,dt*4))}
+effects(dt);
 C.position.set(tgt.x+dist*Math.cos(el)*Math.sin(az),Math.max(1.5,tgt.y+dist*Math.sin(el)),tgt.z+dist*Math.cos(el)*Math.cos(az));C.lookAt(tgt);
 night+=(nightG-night)*Math.min(1,dt*2.5);
 tmp.copy(skyD).lerp(skyN,night);S.background.copy(tmp);S.fog.color.copy(tmp);skyU.bot.value.copy(tmp);skyU.top.value.copy(topD).lerp(topN,night);starM.opacity=Math.max(0,night*1.25-.25);skyM.position.copy(C.position);starP.position.copy(C.position);winMat.color.copy(winD).lerp(winN,night);
-hemi.intensity=.95-.55*night;sun.intensity=.9-.75*night;glow.opacity=.4+.6*night;glow.size=.7+.5*night;rmat.opacity=.5+.5*night;
+hemi.intensity=.95-.6*night;sun.intensity=.9-.4*night;glow.opacity=.4+.6*night;glow.size=.7+.5*night;rmat.opacity=.5+.5*night;
 pyr.rotation.y+=dt*.6;car.rotation.y-=dt*.8;ring.rotation.z-=dt*.12;gond.forEach(g=>g.rotation.z=-ring.rotation.z);
 boats.forEach(o=>{o.th+=o.w*dt;if(o.th>3.4)o.th=.5;if(o.th<.5)o.th=3.4;const[bx,bz]=ap(o.th,o.dz);o.b.position.set(bx,0,bz);o.b.rotation.y=Math.atan2(-Math.cos(o.th),-Math.sin(o.th))+(o.w<0?PI:0)});
 const a=sg.attributes.position.array;
