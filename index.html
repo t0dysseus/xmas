@@ -10,7 +10,7 @@ html,body{height:100%;margin:0;background:#0e1a38;color:var(--ink);font-family:G
 video{z-index:0!important}
 .top{position:fixed;z-index:5;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;pointer-events:none}
 h1{margin:0;font-size:20px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
-#st{margin-top:6px;font-size:14px;max-width:420px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+#st{display:inline-block;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:8px 14px;font-size:14px;max-width:90vw}
 .bot{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:8px;flex-wrap:wrap}
 button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
 button.on{border-color:var(--amber);color:var(--amber)}
@@ -22,9 +22,7 @@ body.v3::after{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;b
 #mk button{color:#222;background:#eee;border-color:#ccc}
 </style></head><body>
 <canvas id="c"></canvas>
-<div class="top"><h1>Weihnachtspyramide</h1><div id="st">Ziehen: drehen · Tippen: Kerzen an/aus</div></div>
-<div class="bot"><button id="bAR">AR starten</button><button id="bMk">Marker zeigen</button><button id="bOr" style="display:none">Ausrichtung</button><button id="snd" aria-label="Ton">🔊</button></div>
-<div id="mk"><p>AR-Marker: Handykamera darauf halten. Auf Karte drucken oder am Bildschirm zeigen.</p><img id="mi" alt="AR-Marker" src="marker.png"><button id="mx">Schließen</button></div>
+<div class="top"><div id="st">Kamera wird gestartet …</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
 <script>
@@ -54,7 +52,7 @@ const SFX=(()=>{let ac,mg,on=true,amb,started=false;const vol=.8,cache={};
  addEventListener('pointerdown',()=>{if(started)return;started=true;ctx();startAmbient()},{capture:true});
  return{play,setOn,get on(){return on}}})();
 const sndB=document.getElementById('snd');if(sndB)sndB.onclick=()=>{SFX.setOn(!SFX.on);sndB.textContent=SFX.on?'🔊':'🔇'};
-const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
+const say=t=>{$('st').textContent=t;$('st').style.display=t?'':'none'};const HIRO=location.search.includes('hiro');
 window.onerror=(m)=>say('Fehler: '+m);
 window.addEventListener('unhandledrejection',e=>say('Fehler: '+(e.reason&&e.reason.message||e.reason)));
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
@@ -108,43 +106,27 @@ const rotor=new THREE.Group();rotor.position.y=10.2;for(let i=0;i<8;i++){const b
 // Schnee
 const NS=200,sp=new Float32Array(NS*3),sv=[];for(let i=0;i<NS;i++){const a=Math.random()*PI*2,r=Math.sqrt(Math.random())*5;sp[i*3]=Math.cos(a)*r;sp[i*3+1]=Math.random()*12;sp[i*3+2]=Math.sin(a)*r;sv.push(.45+Math.random()*.7)}
 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));pyr.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.075,map:gt,transparent:true,opacity:.85,depthWrite:false})));
-const ground=mk(S,cyl(11,11,.4,48),0xe9f0f6,0,-.2,0);
-// Modi
-const mroot=new THREE.Group();S.add(mroot);let mode='3d',cam=vcam,arSrc,arCtx,arReady=false,az=.6,el=.25,dist=22,lit=true,spin=1.2;
-let oi=0;try{oi=+(localStorage.getItem('oi')||0)}catch(e){}const ORS=[0,-PI/2,PI/2,PI];
-function applyOr(){pyr.rotation.x=mode=='ar'?ORS[oi]:0}
-function set3D(){mode='3d';ground.visible=true;document.body.classList.add('v3');$('bOr').style.display='none';applyOr();cam=vcam;S.add(pyr);pyr.scale.setScalar(1);S.background=BGC;if(arSrc)arSrc.domElement.style.display='none';resize();$('bAR').textContent='AR starten';$('bAR').classList.remove('on');say('Ziehen: drehen · Tippen: Kerzen an/aus')}
-function setAR(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werden. Die 3D-Ansicht bleibt aktiv.');return}
- mode='ar';SFX.play('arStart');ground.visible=false;document.body.classList.remove('v3');$('bOr').style.display='';$('bOr').textContent='Ausrichtung '+(oi+1)+'/4';applyOr();cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
- if(arSrc){arSrc.domElement.style.display='';rs();say('Halte die Kamera auf den Marker');return}
- arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
- arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);if(arSrc.domElement.readyState>=3)initCtx();setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
-function initCtx(){if(arCtx)return;arCtx=new THREEx.ArToolkitContext({detectionMode:'mono'});
- arCtx.init(()=>{acam.projectionMatrix.copy(arCtx.getProjectionMatrix());arReady=true;mroot.visible=false;rs();say('Suche Marker …')});
- new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:HIRO?THREEx.ArToolkitContext.baseURL+'../data/data/patt.hiro':'marker.patt'})}
+// AR
+const mroot=new THREE.Group();S.add(mroot);mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;
+let arSrc,arCtx,arReady=false,lit=true,spin=1.2,seen=false,flip=0;
 function rs(){if(!arSrc)return;arSrc.onResizeElement();arSrc.copyElementSizeTo(R.domElement);if(arCtx&&arCtx.arController)arSrc.copyElementSizeTo(arCtx.arController.canvas)}
-function resize(){if(mode=='ar'){rs();return}const c=R.domElement;c.style.width=c.style.height=c.style.margin='';R.setSize(innerWidth,innerHeight);vcam.aspect=innerWidth/innerHeight;vcam.fov=vcam.aspect<1?62:50;vcam.updateProjectionMatrix()}
-addEventListener('resize',resize);set3D();
-$('bAR').onclick=()=>mode=='3d'?setAR():set3D();
-$('bOr').onclick=()=>{SFX.play('orient');oi=(oi+1)%4;try{localStorage.setItem('oi',oi)}catch(e){}applyOr();$('bOr').textContent='Ausrichtung '+(oi+1)+'/4'};
-$('bMk').onclick=()=>$('mk').classList.add('open');$('mx').onclick=()=>$('mk').classList.remove('open');
-// Eingabe
-const P=new Map();let moved=0,tD=0,p0=1;const pd=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
-const cv=$('c');
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tD=performance.now();if(P.size==2)p0=pd()});
-cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(mode!='3d')return;
- if(P.size==1){az-=dx*.006;el=Math.max(-.1,Math.min(1.2,el+dy*.004))}else if(P.size==2){const d=pd();dist=Math.max(10,Math.min(40,dist*p0/d));p0=d}});
-const up=e=>{if(P.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup'){lit=!lit;SFX.play(lit?'candleOn':'candleOff')}P.delete(e.pointerId)};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(10,Math.min(40,dist*(1+e.deltaY*.001)))},{passive:false});
-// Loop
-let last=performance.now(),t=0,lv=1,seen=false;
+addEventListener('resize',rs);R.setSize(innerWidth,innerHeight);
+function initCtx(){if(arCtx)return;arCtx=new THREEx.ArToolkitContext({detectionMode:'mono'});
+ arCtx.init(()=>{acam.projectionMatrix.copy(arCtx.getProjectionMatrix());arReady=true;mroot.visible=false;rs();say('Halte die Kamera auf die Karte')});
+ new THREEx.ArMarkerControls(arCtx,mroot,{type:'pattern',patternUrl:HIRO?THREEx.ArToolkitContext.baseURL+'../data/data/patt.hiro':'marker.patt'})}
+function start(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werden. Bitte Seite neu laden.');return}
+ arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
+ arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);if(arSrc.domElement.readyState>=3)initCtx();setTimeout(rs,1500)},()=>say('Kamera nicht verfügbar. Bitte Zugriff erlauben und die Seite neu laden.'))}
+$('c').addEventListener('pointerup',()=>{lit=!lit;SFX.play(lit?'candleOn':'candleOff')});
+let last=performance.now(),t=0,lv=1;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
- if(mode=='3d'){if(!P.size)az+=dt*.15;vcam.position.set(Math.sin(az)*Math.cos(el)*dist,5+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);vcam.lookAt(0,4.6,0)}
- else if(arReady&&arSrc&&arSrc.ready){arCtx.update(arSrc.domElement);const v=mroot.visible;if(v!==seen){seen=v;SFX.play(v?'markerFound':'markerLost')}say(v?'Marker erkannt':'Suche Marker …')}
+ if(arReady&&arSrc&&arSrc.ready){arCtx.update(arSrc.domElement);const v=mroot.visible;
+  if(v!==seen){seen=v;SFX.play(v?'markerFound':'markerLost');say(v?'':'Halte die Kamera auf die Karte')}
+  if(v){const m=mroot.matrix.elements,l=Math.hypot(m[12],m[13],m[14])||1,c=-(m[4]*m[12]+m[5]*m[13]+m[6]*m[14])/l;if(c<-.05)flip=PI;else if(c>.05)flip=0;pyr.rotation.x=flip}}
  lv+=((lit?1:0)-lv)*Math.min(1,dt*5);spin+=((lit?1.3:.12)-spin)*Math.min(1,dt*1.5);rotor.rotation.y+=dt*spin;
- flames.forEach((f,i)=>{f.visible=lv>.4;const s=lv*(.9+.25*Math.sin(t*9+i*1.7));f.scale.set(s,s*1.3,s)});warm.intensity=lv*(.9+.15*Math.sin(t*7));spm.opacity=(.4+.35*Math.sin(t*2.5))*(.3+.7*lv);halos.forEach((h,i)=>{h.visible=lv>.4;const s=1.1*lv*(.9+.2*Math.sin(t*9+i*1.7));h.scale.set(s,s,1)});
+ flames.forEach((f,i)=>{f.visible=lv>.4;const s=lv*(.9+.25*Math.sin(t*9+i*1.7));f.scale.set(s,s*1.3,s)});warm.intensity=lv*(.9+.15*Math.sin(t*7));
+ spm.opacity=(.4+.35*Math.sin(t*2.5))*(.3+.7*lv);halos.forEach((h,i)=>{h.visible=lv>.4;const s=1.1*lv*(.9+.2*Math.sin(t*9+i*1.7));h.scale.set(s,s,1)});
  const a=sg.attributes.position.array;for(let i=0;i<NS;i++){let y=a[i*3+1]-sv[i]*dt;if(y<0)y+=12;a[i*3+1]=y;a[i*3]+=Math.sin(t+i)*.3*dt}sg.attributes.position.needsUpdate=true;
- R.render(S,cam);requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+ R.render(S,acam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);start();
 </script></body></html>
