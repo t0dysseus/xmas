@@ -14,6 +14,8 @@ h1{margin:0;font-size:20px;text-shadow:0 1px 8px rgba(0,0,0,.6)}
 .bot{position:fixed;z-index:5;left:0;right:0;bottom:0;padding:0 14px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:8px;flex-wrap:wrap}
 button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:15px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer}
 button.on{border-color:var(--amber);color:var(--amber)}
+#snd{padding:11px 14px}
+body.v3::after{content:'';position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.34) 100%)}
 #mk{position:fixed;z-index:9;inset:0;background:#fff;color:#222;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
 #mk.open{display:flex}
 #mk img{width:min(80vw,60vh);background:#fff}
@@ -21,12 +23,37 @@ button.on{border-color:var(--amber);color:var(--amber)}
 </style></head><body>
 <canvas id="c"></canvas>
 <div class="top"><h1>Weihnachtspyramide</h1><div id="st">Ziehen: drehen · Tippen: Kerzen an/aus</div></div>
-<div class="bot"><button id="bAR">AR starten</button><button id="bMk">Marker zeigen</button><button id="bOr" style="display:none">Ausrichtung</button></div>
+<div class="bot"><button id="bAR">AR starten</button><button id="bMk">Marker zeigen</button><button id="bOr" style="display:none">Ausrichtung</button><button id="snd" aria-label="Ton">🔊</button></div>
 <div id="mk"><p>AR-Marker: Handykamera darauf halten. Auf Karte drucken oder am Bildschirm zeigen.</p><img id="mi" alt="AR-Marker" src="marker.png"><button id="mx">Schließen</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/three.js/build/ar-threex.js"></script>
 <script>
 const BASE='https://cdn.jsdelivr.net/npm/@ar-js-org/ar.js@3.4.5/',PI=Math.PI,$=id=>document.getElementById(id);
+/* ===== SOUND =====
+ Ereignisse: candleOn/candleOff (Tippen), arStart, markerFound/markerLost (Marker wird erkannt bzw. verloren), orient (Ausrichtung).
+ Eigene Dateien: Pfad eintragen, z.B. tap:'sounds/glocke.mp3'. Leer = eingebauter Ersatzklang (falls vorhanden) oder Stille.
+ 'ambient' läuft als Dauerschleife ab der ersten Berührung. */
+const SOUNDS={
+ "ambient": "",
+ "candleOn": "",
+ "candleOff": "",
+ "arStart": "",
+ "markerFound": "",
+ "markerLost": "",
+ "orient": ""
+};
+const FALLBACK={"candleOn": "on", "candleOff": "off", "arStart": "soft", "markerFound": "chime"};
+const SFX=(()=>{let ac,mg,on=true,amb,started=false;const vol=.8,cache={};
+ const ctx=()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();mg=ac.createGain();mg.gain.value=vol;mg.connect(ac.destination)}if(ac.state=='suspended')ac.resume();return ac};
+ const tone=(f,d,at,g,ty)=>{const c=ctx(),o=c.createOscillator(),e=c.createGain(),t=c.currentTime+(at||0);o.type=ty||'sine';o.frequency.value=f;e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g||.15,t+.01);e.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(e);e.connect(mg);o.start(t);o.stop(t+d+.05)};
+ const noise=(d,g,f)=>{const c=ctx(),n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/n);const s=c.createBufferSource(),fl=c.createBiquadFilter(),e=c.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=f||1500;e.gain.value=g||.2;s.connect(fl);fl.connect(e);e.connect(mg);s.start()};
+ const K={chime:()=>[880,1320,1760].forEach((f,i)=>tone(f,1.4,i*.06,.1/(i+1))),soft:()=>tone(1046,1.2,0,.07),whoosh:()=>noise(.8,.3,1800),on:()=>{tone(523,.4,0,.1);tone(784,.5,.08,.1)},off:()=>{tone(784,.3,0,.08);tone(523,.4,.08,.08)}};
+ function play(n,o){if(!on||!started)return;o=o||{};const u=SOUNDS[n];try{if(u){const a=cache[n]||(cache[n]=new Audio(u));a.volume=Math.min(1,vol*(o.volume==null?1:o.volume));a.currentTime=0;a.play().catch(()=>{})}else if(K[FALLBACK[n]])K[FALLBACK[n]]()}catch(e){}}
+ function startAmbient(){if(SOUNDS.ambient){amb=amb||Object.assign(new Audio(SOUNDS.ambient),{loop:true,volume:vol*.4});if(on)amb.play().catch(()=>{})}}
+ function setOn(v){on=v;if(amb)v?amb.play().catch(()=>{}):amb.pause()}
+ addEventListener('pointerdown',()=>{if(started)return;started=true;ctx();startAmbient()},{capture:true});
+ return{play,setOn,get on(){return on}}})();
+const sndB=document.getElementById('snd');if(sndB)sndB.onclick=()=>{SFX.setOn(!SFX.on);sndB.textContent=SFX.on?'🔊':'🔇'};
 const say=t=>$('st').textContent=t;const HIRO=location.search.includes('hiro');if(HIRO)$('mi').src='https://raw.githack.com/AR-js-org/AR.js/master/data/images/hiro.png';
 window.onerror=(m)=>say('Fehler: '+m);
 window.addEventListener('unhandledrejection',e=>say('Fehler: '+(e.reason&&e.reason.message||e.reason)));
@@ -57,20 +84,38 @@ plan.forEach(([r,list],L)=>{const y=L*2.7;mk(pyr,cyl(r,r*1.03,.3,16),W1,0,y+.15,
  list.forEach((n,i)=>{const a=i*2*PI/list.length+L*.6,g=Bd[n]();g.position.set(Math.cos(a)*r*.52,y+.3,Math.sin(a)*r*.52);g.rotation.y=-a+PI/2;g.scale.setScalar(L==0?1:L==1?.95:.9);pyr.add(g)});
  for(let i=0;i<8;i++){const a=(i+.5)*PI/4,x=Math.cos(a)*(r-.2),z=Math.sin(a)*(r-.2);mk(pyr,cyl(.18,.12,.12,8),0xc9a55c,x,y+.36,z);mk(pyr,cyl(.09,.09,.7,8),0xf6f0e0,x,y+.75,z);flames.push(mk(pyr,new THREE.SphereGeometry(.1,8,6),0,x,y+1.18,z))}});
 flames.forEach(f=>f.material=new THREE.MeshBasicMaterial({color:0xffd36b}));
+const gt=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.4,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const halos=flames.map(f=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gt,color:0xffb04a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:.6}));s.position.copy(f.position);pyr.add(s);return s});
+function angel(a){const g=new THREE.Group();mk(g,cone(.2,.55,10),0xf6e8c8,0,.28,0);mk(g,new THREE.SphereGeometry(.11,10,8),0xf2d3b0,0,.64,0);[-1,1].forEach(s=>{const w=mk(g,BG(.03,.34,.22),0xfff6dc,s*.14,.45,-.08);w.rotation.z=-s*.5});mk(g,cone(.05,.2,8),0xc9a55c,.14,.58,.14).rotation.z=-1.2;g.position.set(Math.cos(a)*1.75,5.7,Math.sin(a)*1.75);g.rotation.y=-a+PI/2;pyr.add(g)}
+[PI/6,5*PI/6,3*PI/2].forEach(angel);
+// Zierde
+const gold=new THREE.MeshPhongMaterial({color:0xd9b25c,shininess:90});
+[[3.6,.3],[2.9,3],[2.2,5.7]].forEach(([r,y])=>{const t=new THREE.Mesh(new THREE.TorusGeometry(r*1.03,.07,6,48),gold);t.rotation.x=PI/2;t.position.y=y;pyr.add(t)});
+[1.5,4.2,6.9,8.1].forEach(y=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.34,.06,6,16),gold);t.rotation.x=PI/2;t.position.y=y;pyr.add(t)});
+plan.forEach(([r],L)=>{const y=L*2.7+.4;for(let i=0;i<24;i++){const a=i*PI/12+.1,x=Math.cos(a)*(r+.02),z=Math.sin(a)*(r+.02),b=mk(pyr,new THREE.SphereGeometry(.17,8,6),i%3?0x2f6b3a:0x1f4f2c,x,y,z);b.scale.y=.6;if(i%4==0)mk(pyr,new THREE.SphereGeometry(.06,6,5),0xc0392b,x,y+.12,z)}});
+const fc2=[0xb5322e,0x2f6b9d,0x3b3b3b,0x7a2f2f,0x2f7d4f];
+function fig(x,y,z,c){mk(pyr,cyl(.07,.1,.26,6),c,x,y+.13,z);mk(pyr,new THREE.SphereGeometry(.07,8,6),0xf2d3b0,x,y+.32,z);mk(pyr,cyl(.07,.07,.05,6),0x3b2a1e,x,y+.38,z)}
+plan.forEach(([r],L)=>{const n=7-L;for(let k=0;k<n;k++){const a=k*2*PI/n+L*.5+.3;fig(Math.cos(a)*(r-.7),L*2.7+.3,Math.sin(a)*(r-.7),fc2[(k+L)%5])}});
+const spk=[];for(let i=0;i<70;i++){const a=Math.random()*PI*2,r=1+Math.random()*3.4;spk.push(Math.cos(a)*r,.5+Math.random()*9,Math.sin(a)*r)}
+const spg=new THREE.BufferGeometry();spg.setAttribute('position',new THREE.Float32BufferAttribute(spk,3));
+const spm=new THREE.PointsMaterial({color:0xffe2a0,size:.11,map:gt,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});pyr.add(new THREE.Points(spg,spm));
+
+
 mk(pyr,cyl(.3,.3,9.6,10),0x6b4423,0,4.8,0);mk(pyr,cyl(2,2.05,.3,14),W1,0,8.1,0);mk(pyr,cone(2.1,1.1,14),0xe8e1d0,0,8.8,0);
 mk(pyr,cyl(.05,.05,1.8,6),0xc9a55c,0,9.8,0);
 for(let i=0;i<3;i++){const a=i*2*PI/3;mk(pyr,new THREE.OctahedronGeometry(.22),0xffd35a,Math.cos(a)*1.2,7.2,Math.sin(a)*1.2)}
-const rotor=new THREE.Group();rotor.position.y=10.2;for(let i=0;i<8;i++){const b=new THREE.Group(),m=mk(b,BG(2.4,.04,.6),0xd9a86a,1.4,0,0);m.rotation.x=.5;b.rotation.y=i*PI/4;rotor.add(b)}pyr.add(rotor);
+const rotor=new THREE.Group();rotor.position.y=10.2;for(let i=0;i<8;i++){const b=new THREE.Group(),m=mk(b,BG(2.4,.04,.6),i%2?0xd9a86a:0xb8844a,1.4,0,0);m.rotation.x=.5;b.rotation.y=i*PI/4;rotor.add(b)}pyr.add(rotor);
 // Schnee
-const NS=420,sp=new Float32Array(NS*3),sv=[];for(let i=0;i<NS;i++){const a=Math.random()*PI*2,r=Math.sqrt(Math.random())*5;sp[i*3]=Math.cos(a)*r;sp[i*3+1]=Math.random()*12;sp[i*3+2]=Math.sin(a)*r;sv.push(.8+Math.random()*1.2)}
-const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));pyr.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.14,transparent:true,opacity:.9,depthWrite:false})));
+const NS=200,sp=new Float32Array(NS*3),sv=[];for(let i=0;i<NS;i++){const a=Math.random()*PI*2,r=Math.sqrt(Math.random())*5;sp[i*3]=Math.cos(a)*r;sp[i*3+1]=Math.random()*12;sp[i*3+2]=Math.sin(a)*r;sv.push(.45+Math.random()*.7)}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));pyr.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.075,map:gt,transparent:true,opacity:.85,depthWrite:false})));
+const ground=mk(S,cyl(11,11,.4,48),0xe9f0f6,0,-.2,0);
 // Modi
 const mroot=new THREE.Group();S.add(mroot);let mode='3d',cam=vcam,arSrc,arCtx,arReady=false,az=.6,el=.25,dist=22,lit=true,spin=1.2;
 let oi=0;try{oi=+(localStorage.getItem('oi')||0)}catch(e){}const ORS=[0,-PI/2,PI/2,PI];
 function applyOr(){pyr.rotation.x=mode=='ar'?ORS[oi]:0}
-function set3D(){mode='3d';$('bOr').style.display='none';applyOr();cam=vcam;S.add(pyr);pyr.scale.setScalar(1);S.background=BGC;if(arSrc)arSrc.domElement.style.display='none';resize();$('bAR').textContent='AR starten';$('bAR').classList.remove('on');say('Ziehen: drehen · Tippen: Kerzen an/aus')}
+function set3D(){mode='3d';ground.visible=true;document.body.classList.add('v3');$('bOr').style.display='none';applyOr();cam=vcam;S.add(pyr);pyr.scale.setScalar(1);S.background=BGC;if(arSrc)arSrc.domElement.style.display='none';resize();$('bAR').textContent='AR starten';$('bAR').classList.remove('on');say('Ziehen: drehen · Tippen: Kerzen an/aus')}
 function setAR(){if(!window.THREEx){say('AR-Bibliothek konnte nicht geladen werden. Die 3D-Ansicht bleibt aktiv.');return}
- mode='ar';$('bOr').style.display='';$('bOr').textContent='Ausrichtung '+(oi+1)+'/4';applyOr();cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
+ mode='ar';SFX.play('arStart');ground.visible=false;document.body.classList.remove('v3');$('bOr').style.display='';$('bOr').textContent='Ausrichtung '+(oi+1)+'/4';applyOr();cam=acam;mroot.add(pyr);pyr.scale.setScalar(.14);S.background=null;$('bAR').textContent='3D-Ansicht';$('bAR').classList.add('on');say('Kamera wird gestartet …');
  if(arSrc){arSrc.domElement.style.display='';rs();say('Halte die Kamera auf den Marker');return}
  arSrc=new THREEx.ArToolkitSource({sourceType:'webcam'});
  arSrc.init(()=>{arSrc.domElement.addEventListener('canplay',initCtx);if(arSrc.domElement.readyState>=3)initCtx();setTimeout(rs,1500)},()=>{say('Kamera nicht verfügbar. Erlaube den Zugriff oder öffne die Seite direkt im Browser.');set3D()})}
@@ -81,7 +126,7 @@ function rs(){if(!arSrc)return;arSrc.onResizeElement();arSrc.copyElementSizeTo(R
 function resize(){if(mode=='ar'){rs();return}const c=R.domElement;c.style.width=c.style.height=c.style.margin='';R.setSize(innerWidth,innerHeight);vcam.aspect=innerWidth/innerHeight;vcam.fov=vcam.aspect<1?62:50;vcam.updateProjectionMatrix()}
 addEventListener('resize',resize);set3D();
 $('bAR').onclick=()=>mode=='3d'?setAR():set3D();
-$('bOr').onclick=()=>{oi=(oi+1)%4;try{localStorage.setItem('oi',oi)}catch(e){}applyOr();$('bOr').textContent='Ausrichtung '+(oi+1)+'/4'};
+$('bOr').onclick=()=>{SFX.play('orient');oi=(oi+1)%4;try{localStorage.setItem('oi',oi)}catch(e){}applyOr();$('bOr').textContent='Ausrichtung '+(oi+1)+'/4'};
 $('bMk').onclick=()=>$('mk').classList.add('open');$('mx').onclick=()=>$('mk').classList.remove('open');
 // Eingabe
 const P=new Map();let moved=0,tD=0,p0=1;const pd=()=>{const[a,b]=[...P.values()];return Math.hypot(a.x-b.x,a.y-b.y)||1};
@@ -89,16 +134,16 @@ const cv=$('c');
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tD=performance.now();if(P.size==2)p0=pd()});
 cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(mode!='3d')return;
  if(P.size==1){az-=dx*.006;el=Math.max(-.1,Math.min(1.2,el+dy*.004))}else if(P.size==2){const d=pd();dist=Math.max(10,Math.min(40,dist*p0/d));p0=d}});
-const up=e=>{if(P.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup'){lit=!lit}P.delete(e.pointerId)};
+const up=e=>{if(P.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup'){lit=!lit;SFX.play(lit?'candleOn':'candleOff')}P.delete(e.pointerId)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(10,Math.min(40,dist*(1+e.deltaY*.001)))},{passive:false});
 // Loop
-let last=performance.now(),t=0,lv=1;
+let last=performance.now(),t=0,lv=1,seen=false;
 function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;t+=dt;
  if(mode=='3d'){if(!P.size)az+=dt*.15;vcam.position.set(Math.sin(az)*Math.cos(el)*dist,5+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);vcam.lookAt(0,4.6,0)}
- else if(arReady&&arSrc&&arSrc.ready){arCtx.update(arSrc.domElement);say(mroot.visible?'Marker erkannt':'Suche Marker …')}
+ else if(arReady&&arSrc&&arSrc.ready){arCtx.update(arSrc.domElement);const v=mroot.visible;if(v!==seen){seen=v;SFX.play(v?'markerFound':'markerLost')}say(v?'Marker erkannt':'Suche Marker …')}
  lv+=((lit?1:0)-lv)*Math.min(1,dt*5);spin+=((lit?1.3:.12)-spin)*Math.min(1,dt*1.5);rotor.rotation.y+=dt*spin;
- flames.forEach((f,i)=>{f.visible=lv>.4;const s=lv*(.9+.25*Math.sin(t*9+i*1.7));f.scale.set(s,s*1.3,s)});warm.intensity=lv*(.9+.15*Math.sin(t*7));
+ flames.forEach((f,i)=>{f.visible=lv>.4;const s=lv*(.9+.25*Math.sin(t*9+i*1.7));f.scale.set(s,s*1.3,s)});warm.intensity=lv*(.9+.15*Math.sin(t*7));spm.opacity=(.4+.35*Math.sin(t*2.5))*(.3+.7*lv);halos.forEach((h,i)=>{h.visible=lv>.4;const s=1.1*lv*(.9+.2*Math.sin(t*9+i*1.7));h.scale.set(s,s,1)});
  const a=sg.attributes.position.array;for(let i=0;i<NS;i++){let y=a[i*3+1]-sv[i]*dt;if(y<0)y+=12;a[i*3+1]=y;a[i*3]+=Math.sin(t+i)*.3*dt}sg.attributes.position.needsUpdate=true;
  R.render(S,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
