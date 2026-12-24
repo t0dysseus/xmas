@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Schneekugel</title>
-<meta name="claude:search" content="Schneekugel mit verschneiter Holzhütte, Weihnachtskranz, Laterne, Schlitten und Tannen in einer Glaskugel auf Holzsockel mit der Aufschrift Frohe Weihnachten. Handy schütteln oder tippen, dann wirbelt der Schnee auf und rieselt wieder herab. Kugel mit dem Finger drehen, zoomen.">
+<meta name="claude:search" content="Schneekugel mit verschneiter Holzhütte, Weihnachtskranz, Laterne, Schlitten und Tannen in einer Glaskugel auf Holzsockel mit der Aufschrift Frohe Weihnachten. Handy schütteln, dann wirbelt der Schnee auf und rieselt wieder herab. Kugel mit dem Finger drehen, zoomen.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--ink:#f6f2ea;--glass:rgba(18,26,48,.78);--amber:#f2b45a;--line:rgba(255,255,255,.18)}
@@ -16,9 +16,12 @@ button{font:inherit;color:var(--ink);background:var(--glass);border:1px solid va
 .top,.bot{z-index:5}
 #snd{padding:13px 16px}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(0,0,0,.34) 100%)}
+body:not(.ui) .top,body:not(.ui) .bot{display:none}
+#dot{position:fixed;z-index:6;top:env(safe-area-inset-top,0px);right:0;width:44px;height:44px;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;opacity:0}
 </style></head><body>
 <canvas id="c"></canvas>
-<div class="top"><h1>Schneekugel</h1><div id="hint">Handy schütteln oder die Kugel antippen</div></div>
+<button id="dot" aria-label="Menü" onclick="document.body.classList.toggle('ui')"></button>
+<div class="top"><h1>Schneekugel</h1><div id="hint">Handy schütteln</div></div>
 <div class="bot"><button id="sh">Schütteln</button><button id="sen" style="display:none">Sensor aktivieren</button><button id="snd" aria-label="Ton">🔊</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -103,7 +106,7 @@ let az=.35,el=.12,dist=17,P1=new Map(),moved=0,tD=0,p0=1;const cvs=$('c'),pd=()=
 cvs.addEventListener('pointerdown',e=>{cvs.setPointerCapture(e.pointerId);P1.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;tD=performance.now();if(P1.size==2)p0=pd()});
 cvs.addEventListener('pointermove',e=>{const p=P1.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
  if(P1.size==1){az-=dx*.006;el=Math.max(-.2,Math.min(1,el+dy*.004))}else if(P1.size==2){const d=pd();dist=Math.max(11,Math.min(30,dist*p0/d));p0=d}});
-const up=e=>{if(P1.size==1&&moved<8&&performance.now()-tD<400&&e.type=='pointerup'){SFX.play('tap');shake(.8);$('hint').style.opacity=0}P1.delete(e.pointerId)};
+const up=e=>{P1.delete(e.pointerId)};
 cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
 cvs.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(11,Math.min(30,dist*(1+e.deltaY*.001)))},{passive:false});
 $('sh').onclick=()=>{shake(1);$('hint').style.opacity=0};
